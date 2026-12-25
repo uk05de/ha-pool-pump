@@ -20,6 +20,7 @@ from .const import (
     CONF_NORMAL_WINDOW_START,
     CONF_NORMAL_WINDOW_END,
     CONF_NORMAL_SPEED,
+    CONF_WINTER_HEAT_PUMP_UNPOWERED,
     CONF_WINTER_SPEED,
     DEFAULT_WINTER_SPEED,
     CONF_PROGRAMS,
@@ -640,6 +641,9 @@ class PoolPumpOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             options = dict(self._entry.options)
             options[CONF_WINTER_SPEED] = int(user_input[CONF_WINTER_SPEED])
+            options[CONF_WINTER_HEAT_PUMP_UNPOWERED] = bool(
+                user_input[CONF_WINTER_HEAT_PUMP_UNPOWERED]
+            )
             return self.async_create_entry(title="", data=options)
 
         opts = self._entry.options
@@ -653,6 +657,10 @@ class PoolPumpOptionsFlow(config_entries.OptionsFlow):
                     mode=selector.NumberSelectorMode.BOX,
                 ),
             ),
+            vol.Required(
+                CONF_WINTER_HEAT_PUMP_UNPOWERED,
+                default=opts.get(CONF_WINTER_HEAT_PUMP_UNPOWERED, False),
+            ): selector.BooleanSelector(),
         })
         return self.async_show_form(step_id="winter_settings", data_schema=schema)
 

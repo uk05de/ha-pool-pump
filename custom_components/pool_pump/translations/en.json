@@ -160,7 +160,11 @@
         "title": "Winterbetrieb",
         "description": "Gilt, solange der Schalter 'Winterbetrieb' an ist: Die Rückspül-Erinnerung pausiert, Wärmepumpe und Dosierung werden ausgeschaltet und deaktiviert (im Frühjahr nur wieder aktiviert, nicht eingeschaltet), und der Normalbetrieb läuft mit der Winter-Drehzahl. Frostschutz und Frost-Wächter arbeiten unverändert.",
         "data": {
-          "winter_speed": "Drehzahl im Normalbetrieb (Winter)"
+          "winter_speed": "Drehzahl im Normalbetrieb (Winter)",
+          "winter_heat_pump_unpowered": "Wärmepumpe ist im Winter stromlos"
+        },
+        "data_description": {
+          "winter_heat_pump_unpowered": "Einschalten, wenn die Stromversorgung der Wärmepumpe im Winter getrennt ist. Ist ihr Schalter dann nicht erreichbar, gilt sie als aus, und es kommt keine Warnung."
         }
       },
       "heat_pump_settings": {

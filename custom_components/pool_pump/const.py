@@ -53,6 +53,9 @@ DEFAULT_FRESHWATER_DURATION = 30  # minutes
 # Options keys — Winterbetrieb
 CONF_WINTER_SPEED = "winter_speed"  # normal-mode speed while Winterbetrieb is on
 DEFAULT_WINTER_SPEED = 20
+# Heat pump is cut off from mains over winter → its switch being unavailable
+# is the expected state, not a failure to turn it off.
+CONF_WINTER_HEAT_PUMP_UNPOWERED = "winter_heat_pump_unpowered"
 
 # Options keys — frost protection
 CONF_WINTER_THRESHOLDS = "winter_thresholds"

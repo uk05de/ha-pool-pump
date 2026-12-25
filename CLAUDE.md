@@ -98,7 +98,7 @@ Tagesfenster `normal_window_start`…`normal_window_end` (default 08:00–22:00,
 Schalter „Winterbetrieb“, Flag im Store (kein Reload). An:
 - Rückspül-Erinnerung pausiert.
 - Downstream-Geräte gelten als nicht `enabled` (kein Mit-Schalten, kein Nachlauf).
-- Jede konfigurierte Downstream-Entity wird **erst ausgeschaltet**; deaktiviert wird sie in der Entity-Registry (`disabled_by=USER`) erst, wenn HA „off“ meldet (`WINTER_OFF_TIMEOUT = 30 s`). Klappt das nicht, bleibt sie sichtbar, und es geht ein Alert raus. Die selbst deaktivierten IDs stehen in `_winter_disabled`.
+- Jede konfigurierte Downstream-Entity wird **erst ausgeschaltet**; deaktiviert wird sie in der Entity-Registry (`disabled_by=USER`) erst, wenn HA „off“ meldet (`WINTER_OFF_TIMEOUT = 30 s`). Klappt das nicht, bleibt sie sichtbar, und es geht ein Alert raus. Ausnahme: Ist `winter_heat_pump_unpowered` gesetzt, gilt eine nicht erreichbare Wärmepumpe nach dem Timeout als aus (nie die Dosierung). Wird die Option erst bei laufendem Winterbetrieb gesetzt, holt `_winter_lock_heat_pump` das Sperren nach dem Reload nach. Die selbst deaktivierten IDs stehen in `_winter_disabled`.
 - Normalbetrieb läuft mit `effective_normal_speed` = `winter_speed` (Options → „Winterbetrieb“, default 20 %; auch Startwert des Pump-Schalters).
 
 Aus: nur die selbst deaktivierten Entities wieder aktivieren (falls noch `disabled_by=USER`), **nicht** einschalten. Bayrol erst von Hand, wenn die Elektroden wieder drin sind. Im Testmodus wird nur geloggt.

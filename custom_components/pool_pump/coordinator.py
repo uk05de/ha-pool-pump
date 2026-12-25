@@ -29,6 +29,7 @@ from .const import (
     CONF_NORMAL_WINDOW_START,
     CONF_NORMAL_WINDOW_END,
     CONF_NORMAL_SPEED,
+    CONF_WINTER_HEAT_PUMP_UNPOWERED,
     CONF_WINTER_SPEED,
     DEFAULT_WINTER_SPEED,
     CONF_PROGRAMS,
@@ -319,6 +320,11 @@ class PoolPumpCoordinator:
     @property
     def winter_speed(self) -> int:
         return self.entry.options.get(CONF_WINTER_SPEED, DEFAULT_WINTER_SPEED)
+
+    @property
+    def winter_heat_pump_unpowered(self) -> bool:
+        """User cuts the heat pump's mains supply over winter."""
+        return self.entry.options.get(CONF_WINTER_HEAT_PUMP_UNPOWERED, False)
 
     @property
     def effective_normal_speed(self) -> float:
@@ -636,6 +642,11 @@ class PoolPumpCoordinator:
             self._restored = {}
             self._ready.set()
             self._notify()
+        if self._winter_mode and self.winter_heat_pump_unpowered:
+            # Option set after Winterbetrieb was switched on → finish the lock
+            self.entry.async_create_background_task(
+                self.hass, self._winter_lock_heat_pump(), "pool_pump_winter_lock"
+            )
         self.entry.async_on_unload(async_track_state_change_event(
             self.hass, self._hardware_entities(), self._on_hardware_change
         ))
@@ -1655,11 +1666,39 @@ class PoolPumpCoordinator:
         await self._persist_state()
         self._notify()
 
-    async def _winter_lock_downstream(self) -> None:
+    async def _winter_lock_heat_pump(self) -> None:
+        """Lock a heat pump that an earlier Winterbetrieb left enabled."""
+        entity_id = self.heat_pump_power_entity
+        if not entity_id or entity_id in self._winter_disabled:
+            return
+        await self._winter_lock_downstream(only="heat_pump")
+        await self._persist_state()
+        self._notify()
+        if entity_id in self._winter_disabled:
+            await self.hass.services.async_call(
+                "persistent_notification", "dismiss",
+                {"notification_id": "pool_pump_frost_winter"}, blocking=False,
+            )
+
+    def _winter_is_off(self, dev: DownstreamDevice, entity_id: str) -> bool:
+        """Off — or, for a heat pump without mains, simply gone.
+
+        Never applies to dosing: a dosing switch we can't reach may still run.
+        """
+        if self._state_is(entity_id, "off"):
+            return True
+        if dev.name != "heat_pump" or not self.winter_heat_pump_unpowered:
+            return False
+        st = self.hass.states.get(entity_id)
+        return st is None or st.state in ("unavailable", "unknown")
+
+    async def _winter_lock_downstream(self, only: str | None = None) -> None:
         registry = er.async_get(self.hass)
         failed: list[str] = []
         not_disabled: list[str] = []
         for dev in self._downstream_devices():
+            if only and dev.name != only:
+                continue
             for entity_id in dev.entities:
                 if self.test_mode:
                     log.warning("[TEST MODE] would turn off and disable %s", entity_id)
@@ -1675,7 +1714,7 @@ class PoolPumpCoordinator:
                             await asyncio.sleep(1)
                 except Exception:
                     log.exception("Winterbetrieb: turning off %s failed", entity_id)
-                if not self._state_is(entity_id, "off"):
+                if not self._winter_is_off(dev, entity_id):
                     failed.append(entity_id)
                     continue
                 entry = registry.async_get(entity_id)
